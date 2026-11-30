@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#10142f">
+<title>皮皮星球觀測站</title>
+<link rel="stylesheet" href="./style.css">
+<script src="./zhuyin.js" defer></script>
+<script src="./app.js" defer></script>
+</head>
+<body>
+<header class="top"><div class="brand"><span aria-hidden="true">✦</span> 皮皮星球觀測站</div><button id="home-link" class="quiet" hidden>回選題</button><span id="progress"></span></header>
+<main>
+<section id="home" aria-labelledby="title">
+  <div class="hero">
+    <div><h1 id="title" tabindex="-1">皮皮星球<br><em>觀測站</em></h1><p>觀測站收到神秘訊號！選一個任務，<br class="desktop">用像素還原影像，找出星球上的秘密。</p><button class="primary" id="start">選擇任務</button></div>
+    <div class="orbit" aria-hidden="true"><div class="ring"></div><div class="planet"></div><span class="star one">✦</span><span class="star two">✧</span><span class="star three">✦</span><div class="moon"></div></div>
+  </div>
+  <div class="section-title"><h2 id="mission-title" tabindex="-1">選擇任務</h2><span>8 個活動</span></div>
+  <div id="missions" class="missions"></div>
+</section>
+<section id="play" hidden aria-labelledby="task-title">
+  <div class="task-head"><div><p id="page" class="eyebrow"></p><h1 id="task-title" tabindex="-1"></h1></div><nav aria-label="切換任務"><button id="prev" class="quiet">上一題</button><button id="next" class="quiet">下一題</button></nav></div>
+  <p id="instructions"></p>
+  <div id="stages" role="group" aria-label="選關"></div>
+  <div class="work"><div id="activity"></div><aside><h2 id="tools-title">任務工具</h2><div id="palette" aria-label="畫筆顏色"></div><div id="actions"></div><p id="feedback" role="status" aria-live="polite"></p></aside></div>
+</section>
+</main>
+<dialog id="result" aria-labelledby="result-title" aria-describedby="result-message">
+  <h2 id="result-title"></h2>
+  <p id="result-message"></p>
+  <form method="dialog"><button class="quiet" autofocus>關閉</button><button type="button" class="primary" id="result-next" hidden>下一關</button></form>
+</dialog>
+</body>
+</html>
