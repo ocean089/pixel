@@ -12,20 +12,36 @@
 #drag-piece svg{display:block;width:100%;height:100%}
 @media(max-width:760px){.tools{position:sticky;top:0;z-index:3}.workspace{display:flex;flex-direction:column}.workspace aside{display:contents}.workspace .tools{order:-3}.workspace .mission{order:-2}}
 
+#status[data-result="success"]{background:#e0f2d9;border:1px solid #94bd83;border-radius:10px;padding:10px 12px}
+#status[data-result="hint"]{background:#fff5d2;border-radius:10px;padding:8px 12px}
+@media(max-width:440px){header{flex-wrap:wrap}header nav{width:100%}}
+#palette{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:8px}
+.piece-group{display:flex;gap:4px;align-items:stretch}
+.piece-group button{min-width:39px}
+#palette .piece-group button{padding:4px;font-size:.8rem}
+#palette .piece-group svg{width:29px;height:29px}
+#palette .piece-group button[data-piece="16"],#palette .piece-group button[data-piece="0"]{cursor:pointer}
+@media(max-width:760px){
+  #palette{gap:6px;margin:6px 0}
+  #palette .piece-group button{min-width:35px;padding:3px}
+  #palette .piece-group svg{width:26px;height:26px}
+  .tools{padding:10px}
+  #tool-note{margin-top:5px}
+}
 </style></head>
 <body>
-<header><div class="identity"><span class="logo" aria-hidden="true">▦</span> 軌道小工坊</div><nav aria-label="練習模式"><button id="design">🗺️ 地圖篇</button><button id="play">🧩 軌道篇</button></nav></header>
+<header><div class="identity"><span class="logo" aria-hidden="true">▦</span> 軌道小工坊</div><nav aria-label="練習模式"><button id="sound" aria-pressed="true">音效開啟</button><button id="design">🗺️ 地圖篇</button><button id="play">🧩 軌道篇</button></nav></header>
 <main>
 <section class="intro"><div><h1 id="title"></h1><p id="instructions"></p></div><div class="actions"><button id="generate">換一張地圖</button><button id="next" class="primary">下一題</button></div></section>
 <div class="workspace">
 <section class="map" aria-labelledby="map-title">
-<div class="map-head"><h2 id="map-title">巡邏地圖</h2><label>方格大小 <select id="size"><option>4</option><option selected>6</option><option>8</option></select></label></div>
+<div class="map-head"><h2 id="map-title">巡邏地圖</h2><label>方格大小 <select id="size"><option value="4">4×4</option><option value="6">6×6</option><option value="8">8×8</option></select></label></div>
 <div class="map-field"><div class="markers"><span>🚓 起點</span><span>🏢 警察局</span></div><div id="board" aria-label="拼圖方格"></div></div>
 <div class="map-foot"><button id="clear">清空軌道</button><button class="primary" id="check">試開巡邏車</button></div>
 <p id="status" role="status"></p>
 </section>
 <aside>
-<section class="tools"><h2>軌道拼片</h2><div id="palette" aria-label="選擇拼片"></div><div class="rotate"><div id="preview" aria-hidden="true"></div><button id="rotate">順時針旋轉 90°</button></div><p id="tool-note"></p></section>
+<section class="tools"><h2>軌道拼片</h2><div id="palette" aria-label="選擇拼片"></div><p id="tool-note"></p></section>
 <section class="mission"><h2>練習任務</h2><div id="challenges"><button data-task="match">照著底圖配對</button><button data-task="free">自主鋪路</button><button data-task="obstacle">路障挑戰</button></div><label id="level-label">選擇題目 <select id="level"></select></label><p id="mission-note"></p><button id="custom">用這張地圖練習</button></section>
 </aside>
 </div>
@@ -35,33 +51,81 @@
 const get = id => document.getElementById(id);
 const directions = [[0,-1],[1,0],[0,1],[-1,0]];
 const endpoints = [[50,0],[100,50],[50,100],[0,50]];
-const kinds = [
-  {name:'直線', mask:5}, {name:'彎道', mask:3}, {name:'三岔', mask:11},
-  {name:'十字', mask:15}, {name:'路障', mask:16}, {name:'橡皮擦', mask:0}
+const pieceGroups = [
+  ['直線', [[10,'橫向','↔'],[5,'直向','↕']]],
+  ['彎道', [[3,'上右','└'],[6,'右下','┌'],[12,'下左','┐'],[9,'左上','┘']]],
+  ['三岔', [[11,'上右左','┴'],[7,'上右下','├'],[14,'右下左','┬'],[13,'上下左','┤'],[15,'十字','┼']]],
+  ['其他工具', [[16,'路障','路障'],[0,'橡皮擦','擦除']]]
 ];
 const directionNames = ['上','右','下','左'];
 const lessons = {
   match: [
-    ['補上缺少的拼片',4,[3,3,3]],
+    ['補上缺少的拼片',4,[3,3,3],[1,3,7]],
+    ['找出轉彎方向',4,[1,2,2],[1,5,6,14]],
+    ['接起左右彎道',4,[2,0,3],[0,2,6,8,11,15]],
+    ['看圖拼出整條路',4,[0,3,1]],
     ['河岸轉彎',6,[2,2,4,4,1]],
     ['長途巡邏',8,[3,3,6,6,1,5,5]]
   ],
   free: [
-    ['第一次自己鋪路',4,[1,2,2]],
+    ['第一次自己鋪路',4,[1,2,2],[],[[0,10]]],
+    ['從起點往下走',4,[0,2,2],[],[[0,12]]],
+    ['從左邊進警察局',4,[1,1,1],[],[[15,10]]],
+    ['兩端一起想',4,[2,2,3],[],[[0,10],[15,3]]],
     ['穿過街角',6,[0,3,3,1,4]],
     ['城市巡邏',8,[2,5,5,1,1,6,4]]
   ],
   obstacle: [
-    ['繞過施工區',4,[0,0,1]],
+    ['繞過施工區',4,[0,0,1],[],[],[5,6]],
+    ['上排施工改走下方',4,[0,1,3],[],[],[1,2,6]],
+    ['中間封閉走外側',4,[3,3,3],[],[],[5,6,9,10]],
+    ['沿著空隙轉彎',4,[1,2,2],[],[],[2,4,9,11,12]],
     ['避開封閉路段',6,[0,0,2,2,4]],
     ['穿越施工街區',8,[0,2,2,5,5,3,6]]
   ]
 };
-let size = 4, designSize = 6, mode = 'play', task = 'match', selected = 0, angle = 0;
+let size = 4, designSize = 6, mode = 'play', task = 'match', selected = 10;
 let level = 0, given = [], drag = null, suppressClick = false;
+let audioEnabled = true, audioContext;
+const completed = new Set();
+const lessonKey = () => task + ':' + level;
+const available = () => lessons[task].flatMap(([,gridSize],i) => gridSize === size ? [i] : []);
+const sounds = {
+  place:[[523,0,.07]], erase:[[294,0,.08]],
+  start:[[392,0,.09],[523,.09,.10]], hint:[[392,0,.12]],
+  success:[[523,0,.14],[659,.12,.14],[784,.24,.16],[1047,.37,.29]]
+};
+function playSound(name) {
+  const Audio = window.AudioContext || window.webkitAudioContext;
+  if (!audioEnabled || !Audio) return;
+  try {
+    audioContext ??= new Audio();
+    if (audioContext.state === 'suspended') audioContext.resume().catch(() => {});
+    const start = audioContext.currentTime;
+    for (const [frequency,offset,duration] of sounds[name]) {
+      const tone = audioContext.createOscillator(), volume = audioContext.createGain();
+      const time = start + offset;
+      tone.frequency.value = frequency;
+      volume.gain.setValueAtTime(0,time);
+      volume.gain.linearRampToValueAtTime(.085,time+.012);
+      volume.gain.exponentialRampToValueAtTime(.001,time+duration);
+      tone.connect(volume);
+      volume.connect(audioContext.destination);
+      tone.start(time);
+      tone.stop(time+duration);
+    }
+  } catch {
+    // The exercise remains playable if sound is unavailable.
+  }
+}
+get('sound').onclick = () => {
+  audioEnabled = !audioEnabled;
+  get('sound').textContent = audioEnabled ? '音效開啟' : '音效關閉';
+  get('sound').setAttribute('aria-pressed',audioEnabled);
+  if (audioEnabled) playSound('place');
+  else audioContext?.suspend().catch(() => {});
+};
 let design = [], exercise = [], target = [], blocked = [], route = [], car = null, trip = 0;
-const spin = mask => mask < 16 ? ((mask << 1) & 15) | (mask >> 3) : mask;
-const selection = () => Array.from({length:angle}).reduce(spinMask => spin(spinMask),kinds[selected].mask);
 const current = () => mode === 'design' ? design : exercise;
 const bit = d => 1 << d;
 const last = () => size * size - 1;
@@ -137,15 +201,21 @@ function stopTrip(message = '') {
   trip++;
   route = [];
   car = null;
+  get('status').removeAttribute('data-result');
   get('status').textContent = message;
 }
 function resetExercise() {
   exercise = Array(size * size).fill(0);
   blocked = [];
   given = [];
-  if (task === 'match' && level === 0) {
-    given = target.map((mask,i) => mask && ![1,3,7].includes(i) ? i : -1).filter(i => i >= 0);
+  const [, , , gaps, fixed = [], barriers] = lessons[task][level] ?? [];
+  if (gaps?.length) {
+    given = target.map((mask,i) => mask && !gaps.includes(i) ? i : -1).filter(i => i >= 0);
     given.forEach(i => exercise[i] = target[i]);
+  }
+  for (const [index,mask] of fixed) {
+    exercise[index] = mask;
+    given.push(index);
   }
   if (task === 'obstacle') {
     const empty = exercise.map((_,i) => i).filter(i => !target[i]).sort((a,b) => {
@@ -153,7 +223,7 @@ function resetExercise() {
       const distance = i => Math.abs(i % size - center) + Math.abs(Math.floor(i / size) - center);
       return distance(a) - distance(b);
     });
-    blocked = empty.slice(0,Math.max(1,size / 2));
+    blocked = barriers ?? empty.slice(0,Math.max(1,size / 2));
     blocked.forEach(i => exercise[i] = 16);
   }
 }
@@ -162,7 +232,7 @@ function setTask(next) {
   if (mode === 'play' && task === next) return;
   if (mode === 'design') designSize = size;
   task = next;
-  loadLesson(0);
+  loadLesson(available()[0]);
 }
 function loadLesson(index) {
   mode = 'play';
@@ -175,7 +245,7 @@ function loadLesson(index) {
   render();
 }
 function locked(index) { return mode === 'play' && (given.includes(index) || blocked.includes(index)); }
-function paint(index, mask = selection(), source = null) {
+function paint(index, mask = selected, source = null) {
   if (locked(index)) {
     get('status').textContent = blocked.includes(index) ? '這一格有固定路障，請從旁邊繞過。' : '這一格已經鋪好。請在空格放上拼片。';
     return;
@@ -188,6 +258,7 @@ function paint(index, mask = selection(), source = null) {
   const map = current();
   if (source !== null && source !== index) map[source] = map[index];
   map[index] = mask;
+  playSound(mask ? 'place' : 'erase');
   renderBoard(index);
 }
 
@@ -203,30 +274,39 @@ function renderBoard(focus) {
   if (focus !== undefined) board.children[focus]?.focus({preventScroll:true});
 }
 function renderTools() {
-  get('palette').innerHTML = kinds.map(({name,mask},i) => '<button data-piece="'+i+'" aria-pressed="'+(selected===i)+'">'+
-    (tile(mask) || '<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M30 50h40" stroke="#475f53" stroke-width="6"/></svg>')+name+'</button>').join('');
-  get('preview').innerHTML = tile(selection());
-  get('rotate').disabled = kinds[selected].mask % 15 === 0 || kinds[selected].mask === 16;
-  get('tool-note').textContent = '選拼片後點方格，也可以拖曳放置。'+(selection() ? '目前選擇：'+describe(selection())+'。' : '');
+  get('palette').innerHTML = pieceGroups.map(([group,pieces]) =>
+    '<div class="piece-group" role="group" aria-label="'+group+'">'+pieces.map(([mask,name,label]) => {
+      const fullName = group === '直線' || group === '彎道' || (group === '三岔' && mask !== 15) ? group+'・'+name : name;
+      const art = tile(mask) || '<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M32 68l-10-10 35-35 22 22-23 23z" fill="#79a088" stroke="#345749" stroke-width="4"/></svg>';
+      return '<button data-piece="'+mask+'" aria-label="'+fullName+'" title="'+fullName+'" aria-pressed="'+(selected===mask)+'">'+art+'<span aria-hidden="true">'+label+'</span></button>';
+    }).join('')+'</div>').join('');
+  get('tool-note').textContent = '選好方向後點方格，也可以直接拖上去。'+
+    (selected ? '目前選擇：'+describe(selected)+'。' : '目前選擇：橡皮擦。');
+}
+function renderLessons() {
+  get('level').innerHTML = available().map((i,number) => {
+    const [name] = lessons[task][i];
+    return '<option value="'+i+'">'+(number+1)+'｜'+name+
+      (completed.has(task+':'+i) ? ' ✓' : '')+'</option>';
+  }).join('') + (level < 0 ? '<option value="-1">隨機／自訂地圖</option>' : '');
+  get('level').value = level;
 }
 function render() {
   const editing = mode === 'design';
   get('design').setAttribute('aria-pressed',editing);
   get('play').setAttribute('aria-pressed',!editing);
   get('title').textContent = editing ? '設計軌道地圖' : '軌道地板大拼圖';
-  get('instructions').textContent = editing ? '設計一條讓巡邏車從左上角開到右下角警察局的路。' : '放置並旋轉拼片，接通起點和警察局。';
+  get('instructions').textContent = editing ? '設計一條讓巡邏車從左上角開到右下角警察局的路。' : '選擇方向合適的拼片，接通起點和警察局。';
   get('custom').hidden = !editing;
   get('size').value = size;
-  get('size').disabled = !editing;
   get('next').hidden = editing;
   get('level-label').hidden = editing;
-  get('level').innerHTML = lessons[task].map(([name,n],i) =>
-    '<option value="'+i+'">'+(i+1)+'｜'+name+'（'+n+'×'+n+'）</option>').join('') +
-    (level < 0 ? '<option value="-1">自訂地圖</option>' : '');
-  get('level').value = level;
+  renderLessons();
   for (const button of get('challenges').children) button.setAttribute('aria-pressed',!editing && button.dataset.task === task);
   get('mission-note').textContent = editing ? '先試開巡邏車，再把完成的地圖變成配對題。' : {
-    match:level === 0 ? '找出 3 個淡色缺口，把拼片旋轉到正確方向。' : '觀察淡色底圖，拼出相同的位置和方向。',free:'想好路線，再從空白方格開始鋪路。',obstacle:'先找出路障的位置，再鋪出一條能繞過它們的路。'
+    match:given.length ? '先看看淡色缺口兩邊的開口，再選拼片、轉方向。' : '先想像每塊拼片的開口朝哪裡，再對照淡色底圖選方向。',
+    free:given.length ? '觀察已鋪好的拼片朝向，想想要從哪一格接下去。' : '先用眼睛走一遍路線，再從空白方格開始鋪路。',
+    obstacle:'先用手指沿著空格規劃路線，遇到路障就試另一個轉彎方向。'
   }[task];
   renderTools();
   renderBoard();
@@ -239,17 +319,22 @@ async function check() {
     const wrong = exercise.filter((mask,i) => mask !== target[i]).length;
     if (wrong) {
       renderBoard();
+      playSound('hint');
+      get('status').dataset.result = 'hint';
       get('status').textContent = '還有 '+wrong+' 格和底圖不同。看看拼片的位置和開口方向。';
       return;
     }
   }
   if (!path.length) {
     renderBoard();
+    playSound('hint');
+    get('status').dataset.result = 'hint';
     get('status').textContent = '巡邏車還開不到警察局。沿著起點檢查相鄰拼片的開口。';
     return;
   }
   route = path;
   const attempt = trip;
+  playSound('start');
   get('status').textContent = '巡邏車出發了！';
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   for (const index of reduced ? [path.at(-1)] : path) {
@@ -258,7 +343,19 @@ async function check() {
     renderBoard(document.activeElement?.dataset.cell);
     if (!reduced) await new Promise(resolve => setTimeout(resolve,145));
   }
-  if (attempt === trip) get('status').textContent = '成功抵達警察局！走過了 '+path.length+' 格。';
+  if (attempt !== trip) return;
+  playSound('success');
+  if (mode === 'play' && level >= 0) {
+    completed.add(lessonKey());
+    renderLessons();
+  }
+  const comment = mode === 'design' ? '你的設計接通了起點和終點。' : {
+    match:'拼片的位置和開口都對上了。',
+    free:'你自己鋪出了一條連通的路！',
+    obstacle:'你找到能避開路障的路線了！'
+  }[task];
+  get('status').dataset.result = 'success';
+  get('status').textContent = '★ 成功抵達警察局！走過 '+path.length+' 格。'+comment;
 }
 
 get('design').onclick = () => {
@@ -289,6 +386,10 @@ get('custom').onclick = () => {
 };
 get('size').onchange = event => {
   size = Number(event.target.value);
+  if (mode === 'play') {
+    loadLesson(available()[0]);
+    return;
+  }
   designSize = size;
   design = newMap();
   target = design.slice();
@@ -316,15 +417,9 @@ get('palette').onclick = event => {
   if (suppressClick) return;
   const piece = event.target.closest('[data-piece]');
   if (!piece) return;
-  const next = Number(piece.dataset.piece);
-  if (selected !== next) angle = 0;
-  selected = next;
+  selected = Number(piece.dataset.piece);
   renderTools();
-  get('palette').children[selected].focus({preventScroll:true});
-};
-get('rotate').onclick = () => {
-  angle = (angle + 1) % 4;
-  renderTools();
+  get('palette').querySelector('[data-piece="'+selected+'"]').focus({preventScroll:true});
 };
 get('board').onclick = event => {
   if (suppressClick) return;
@@ -338,9 +433,8 @@ function startDrag(event) {
   const source = cell ? Number(cell.dataset.cell) : null;
   if (source !== null && (!current()[source] || locked(source))) return;
   if (!piece && source === null) return;
-  const kind = piece ? Number(piece.dataset.piece) : null;
-  if (kind !== null && !kinds[kind].mask) return;
-  const mask = source !== null ? current()[source] : kind === selected ? selection() : kinds[kind].mask;
+  const mask = source !== null ? current()[source] : Number(piece.dataset.piece);
+  if (!mask) return;
   drag = { source, mask, x:event.clientX, y:event.clientY, active:false, id:event.pointerId, handle:piece || cell };
 }
 function cellAt(event) {
@@ -385,9 +479,13 @@ get('level').onchange = event => {
   if (index >= 0) loadLesson(index);
 };
 get('next').onclick = () => {
-  const tasks = Object.keys(lessons);
-  if (level === lessons[task].length - 1) setTask(tasks[(tasks.indexOf(task)+1)%tasks.length]);
-  else loadLesson(level+1);
+  const choices = available();
+  const next = choices.indexOf(level)+1;
+  if (next < choices.length) loadLesson(choices[next]);
+  else {
+    const tasks = Object.keys(lessons);
+    setTask(tasks[(tasks.indexOf(task)+1)%tasks.length]);
+  }
 };
 get('board').onkeydown = event => {
   const d = ['ArrowUp','ArrowRight','ArrowDown','ArrowLeft'].indexOf(event.key);
